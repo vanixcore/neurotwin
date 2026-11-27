@@ -104,7 +104,7 @@ Name: count, dtype: int64
 ```
 
 #### 2.5b Head motion summary
-```
+``````
 count    40.000000
 mean      0.328394
 std       0.265120
@@ -113,6 +113,7 @@ min       0.078781
 50%       0.258681
 75%       0.376197
 max       1.267678
+```
 Name: mean_fd, dtype: float64
 Child_Adult               adult      child
 mean_fd         count  9.000000  31.000000
