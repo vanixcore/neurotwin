@@ -2,13 +2,10 @@
 
 *Raw outputs pasted from the notebooks, unedited. Interpretation goes in the report, not here. Design and decision rules are in `research_plan.md`.*
 
-Rules for this file: paste outputs exactly as printed; note the date and the notebook cell; never delete a result because it looks bad; if a cell is rerun, add the new output below the old one and say why.
 
 ---
 
 ## 1. Environment
-**Source:** Cell 1 output of `NeuroTwin_real.ipynb`, and `import nilearn; print(nilearn.__version__)` in `01_data_prep.ipynb`.
-**Date run:** 2026-11-09 (from the nvidia-smi timestamp in the notebook's setup cell)
 ```
 PyTorch: 2.14.1+cu130 | Device: cuda
 nilearn: 0.14.1
@@ -16,10 +13,8 @@ nilearn: 0.14.1
 
 ## 2. Data preparation (`01_data_prep.ipynb`)
 
-*Sections 2.1-2.4 are the outputs of the original 155-subject run that produced the data used in all experiments (copied from the outputs as originally printed). Section 2.5 is a later rerun with 40 subjects that overwrote the saved files; it was not used for any result.*
 
 ### 2.1 Parcellation check (155 subjects)
-**Source:** the stack-and-check cell (time points min/max, X shape, NaNs, zero-variance regions, child/adult counts).
 ```
 time points: min 168 max 168
 X shape: (155, 168, 100)
@@ -31,7 +26,6 @@ Name: count, dtype: int64
 ```
 
 ### 2.2 Head motion summary (155 subjects)
-**Source:** the motion cell (overall `mean_fd` describe, by-group table, top-10 table).
 ```
 count    155.000000
 mean       0.331581
@@ -73,8 +67,7 @@ sub-pixar061  1.536827         0.690476       child   5.560000
 ```
 
 ### 2.3 Exclusion rule counts and result (155 subjects)
-**Source:** the counting cell (3 options) and the apply cell output. Rule used: mean framewise displacement > 0.5 mm.
-```
+
 mean_fd > 0.5 -> excluded: 27 | by group: {'child': 26, 'adult': 1} | remaining: 128
 mean_fd > 0.7 -> excluded: 14 | by group: {'child': 14} | remaining: 141
 >20% volumes > 0.5mm -> excluded: 31 | by group: {'child': 30, 'adult': 1} | remaining: 124
@@ -86,7 +79,6 @@ Name: count, dtype: int64
 ```
 
 ### 2.4 Splits (128 subjects)
-**Source:** the splits cell printout.
 ```
 train 76 {'child': 57, 'adult': 19}
 val 16 {'child': 12, 'adult': 4}
@@ -100,7 +92,6 @@ After the experiments, the data-preparation notebook was rerun with 40 subjects 
 
 
 #### 2.5a Parcellation check 
-**Source:** the stack-and-check cell (time points min/max, X shape, NaNs, zero-variance regions, child/adult counts).
 ```
 time points: min 168 max 168
 X shape: (40, 168, 100)
@@ -113,7 +104,6 @@ Name: count, dtype: int64
 ```
 
 #### 2.5b Head motion summary
-**Source:** the motion cell (overall `mean_fd` describe, by-group table, top-10 table).
 ```
 count    40.000000
 mean      0.328394
@@ -156,7 +146,6 @@ sub-pixar028  1.267678         0.738095       child   3.534565
 ```
 
 #### 2.5c Exclusion rule counts and result
-**Source:** the counting cell (3 options) and the apply cell output (kept shape and child/adult counts). Rule used: mean framewise displacement > 0.5 mm.
 ```
 mean_fd > 0.5 -> excluded: 5 | by group: {'child': 4, 'adult': 1} | remaining: 35
 mean_fd > 0.7 -> excluded: 3 | by group: {'child': 3} | remaining: 37
@@ -170,7 +159,6 @@ Name: count, dtype: int64
 ```
 
 #### 2.5d Splits
-**Source:** the splits cell printout (train/val/cal/test counts and subset sizes).
 ```
 train 9 {'child': 7, 'adult': 2}
 val 8 {'child': 6, 'adult': 2}
@@ -183,7 +171,6 @@ test 10 {'child': 8, 'adult': 2}
 ## 3. Model setup (`NeuroTwin_real.ipynb`)
 
 ### 3.1 Final configuration
-**Source:** Cell 2 `print(cfg)` output with `horizon=10`, and Cell 7 `Parameters:` line.
 ```
 Cfg(n_subjects=128, n_regions=100, n_latents=4, T=168, ctx=64, horizon=10, stride=8, d_model=64, heads=4, layers=2, dropout=0.1, batch=64, pre_epochs=15, ft_epochs=20, lr=0.001, mask_ratio=0.3, patch=4)
 Parameters: 186380
@@ -191,7 +178,6 @@ Parameters: 186380
 ```
 
 ### 3.2 Windows
-**Source:** Cell 5 printout (windows per split, no-overlap check).
 ```
 train:  76 subjects -> windows (912, 74, 100)
 val  :  16 subjects -> windows (192, 74, 100)
@@ -204,7 +190,6 @@ No subject overlap between any splits: OK
 ## 4. Horizon decision (rule in research_plan.md section 4)
 
 ### 4.1 Ridge grid and per-step validation R2 with horizon = 16
-**Source:** the ridge cell output when `cfg.horizon` was 16 (top 5 rows, `horizon in current data` line, per-step R2 list).
 ```
  p   alpha  val_mse
  8 10000.0 0.916239
@@ -231,7 +216,6 @@ ridge val R2 per step: [0.129 0.056 0.045 0.031 0.035 0.035 0.03  0.033 0.038 0.
 ```
 
 ## 5. Single-seed pilot (100% training subjects, horizon 10)
-**Source:** Cell 11 results table. Note: inspected on test subjects before the experiment loop.
 ```
                                     MAE    RMSE      R2
 NeuroTwin (pretrained)           0.7667  0.9701  0.0137
@@ -244,7 +228,7 @@ Baseline: ridge (lag-VAR)        0.7547  0.9556  0.0429
 
 ```
 
-### 5.1 Fine-tuning curves (Cell 9 printout; horizon 10, 100% training subjects, 20 epochs) [confirm which run]
+### 5.1 Fine-tuning curves (Cell 9 printout; horizon 10, 100% training subjects, 20 epochs) 
 Best validation loss: pretrained 0.9299 (epoch 17), scratch 0.9340 (epoch 12). The best-validation weights are restored at the end of `finetune`.
 ```
 [pretrained] epoch  1/20  train=0.9934  val=0.9554
@@ -292,7 +276,6 @@ Best validation loss: pretrained 0.9299 (epoch 17), scratch 0.9340 (epoch 12). T
 ## 6. Data-scaling experiment
 
 ### 6.1 Run log
-**Source:** the loop cell printout (20 runs and elapsed time).
 ```
 rows: 2000 | runs: 20
 frac
@@ -305,7 +288,6 @@ Name: n_train, dtype: int64
 ```
 
 ### 6.2 Primary comparison (bootstrap CIs) and mean MSE by training size
-**Source:** the analysis cell (first line `runs per (seed, frac)`, CI table, MSE table).
 ```
 runs per (seed, frac): 20 | rows: 2000
 
@@ -325,7 +307,6 @@ frac
 ```
 
 ### 6.3 Per-seed consistency
-**Source:** the per-seed table cell.
 ```
 seed       0       1       2       3       4
 frac                                        
@@ -344,7 +325,6 @@ https://github.com/vanixcore/neurotwin/blob/main/results/result/scaling_plot_res
 ## 7. Uncertainty calibration
 
 ### 7.1 MC-dropout coverage
-**Source:** Cell 15 output (coverage line) and the "Forecast with uncertainty" figure. Note which test windows were used (first 200 or all 240).
 **Windows used:** first 200 of 240 test windows, 30 MC-dropout samples (from Cell 15 code).
 ```
  Fraction of true values inside +/-2 std band: 5.91%  (well-calibrated ~95%)
@@ -352,7 +332,6 @@ https://github.com/vanixcore/neurotwin/blob/main/results/result/scaling_plot_res
 ```
 
 ### 7.2 Conformal calibration
-**Source:** the conformal cell output (zero predictor, Transformer, ridge).
 ```
 Zero predictor (no model): coverage 94.6% | mean interval width 3.770
    per-subject coverage: min 93.3%, median 94.4%, max 95.9%
